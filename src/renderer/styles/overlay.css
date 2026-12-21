@@ -1,0 +1,84 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+:root { --c1: 124, 224, 255; --c2: 255, 111, 216; }
+#glow { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+.lo {
+  --lo-size: 1;
+  --lo-font: 'Bricolage Grotesque Variable', 'Segoe UI Variable Display', system-ui, sans-serif;
+  --fx-on: #fff;
+  --fx-off: rgba(255, 255, 255, 0.42);
+  --fx-c1: var(--c1);
+  --fx-c2: var(--c2);
+  position: fixed;
+  left: 50%;
+  width: min(82vw, 1500px);
+  transform: translateX(-50%);
+  text-align: center;
+  color: #fff;
+  font: 760 calc(clamp(28px, 2.7vw, 56px) * var(--lo-size)) / 1.16 var(--lo-font);
+  font-variation-settings: 'opsz' 72;
+  letter-spacing: -0.012em;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.5s, transform 0.5s cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+.lo[data-pos='bottom'] { bottom: 9vh; }
+.lo[data-pos='top'] { top: 7vh; }
+.lo[data-pos='center'] { top: 50%; transform: translate(-50%, -50%); }
+.lo.idle { opacity: 0; }
+.lo-art { display: none; }
+.lo-prev { display: none; }
+.lo-next { display: none; margin-top: 0.35em; font-size: 0.5em; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
+.lo.with-next .lo-next { display: block; }
+.lo-cur.in { animation: lo-in 0.45s cubic-bezier(0.22, 0.9, 0.24, 1); }
+@keyframes lo-in { from { opacity: 0.2; transform: translateY(0.25em); } }
+.lo-note { opacity: 0.7; }
+.lo[data-fx='fill'] .w.now:not(.long) { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)); }
+
+/* drift: the previous line lingers above, faint */
+.lo[data-style='drift'] .lo-prev { display: block; font-size: 0.45em; font-weight: 600; opacity: 0.45; margin-bottom: 0.3em; }
+.lo[data-style='drift'].with-next .lo-next { display: none; }
+
+/* terminal: typed out, monospace, with a cursor */
+.lo[data-style='terminal'] {
+  width: auto;
+  max-width: 80vw;
+  text-align: left;
+  font: 600 calc(clamp(22px, 1.9vw, 40px) * var(--lo-size)) / 1.3 'Cascadia Mono', Consolas, monospace;
+  color: rgb(var(--c1));
+  text-shadow: 0 0 14px rgba(var(--c1), 0.65), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.lo[data-style='terminal'] .lo-cur::before { content: '> '; opacity: 0.6; }
+.lo[data-style='terminal'] { --fx-c1: var(--c1); }
+.lo[data-style='terminal'] .w { color: rgb(var(--c1)); }
+.lo[data-style='terminal'] .lo-cur.in { animation: none; }
+
+/* pill: compact capsule at the top, like a dynamic island */
+.lo[data-style='pill'] {
+  top: 12px;
+  bottom: auto;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: min(64vw, 900px);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.3em 1.1em 0.3em 0.3em;
+  border-radius: 999px;
+  background: rgba(10, 9, 14, 0.82);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 24px rgba(var(--c1), 0.25);
+  font-size: calc(17px * var(--lo-size));
+  font-weight: 650;
+  text-shadow: none;
+  text-align: left;
+}
+.lo[data-style='pill'].idle { opacity: 0; transform: translate(-50%, -10px); }
+.lo-art.art-empty { background: linear-gradient(135deg, color-mix(in oklab, rgb(var(--c1)) 48%, #17141f), color-mix(in oklab, rgb(var(--c2)) 40%, #17141f)); }
+.lo[data-style='pill'] .lo-art { display: block; width: 2em; height: 2em; border-radius: 50%; object-fit: cover; flex: none; }
+.lo[data-style='pill'] .lo-lines { min-width: 0; }
+.lo[data-style='pill'] .lo-cur { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lo[data-style='pill'] { --fx-off: rgba(255, 255, 255, 0.5); }
+.lo[data-style='pill'] .lo-next { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lo, .lo-cur.in { transition: none; animation: none; }
+}

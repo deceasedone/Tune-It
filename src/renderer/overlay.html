@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' tune: https: data: blob:; connect-src 'self' tune: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'"
+    />
+    <title>Tune it overlay</title>
+    <link rel="stylesheet" href="../../node_modules/@fontsource-variable/bricolage-grotesque/opsz.css" />
+    <link rel="stylesheet" href="../../node_modules/@fontsource-variable/fraunces/opsz.css" />
+    <link rel="stylesheet" href="../../node_modules/@fontsource-variable/unbounded/index.css" />
+    <link rel="stylesheet" href="styles/lyric-fx.css" />
+    <link rel="stylesheet" href="styles/overlay.css" />
+    <script type="module" src="js/overlay.js"></script>
+  </head>
+  <body>
+    <canvas id="glow"></canvas>
+    <div id="lyrics"></div>
+  </body>
+</html>
