@@ -4,3 +4,7 @@ node_modules/
 
 # Kept on this PC only
 MAINTENANCE.md
+docs/design.md
+docs/mobile-estimate.md
+docs/ui-ideas.md
+docs/superpowers/
