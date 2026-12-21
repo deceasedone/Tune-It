@@ -1,0 +1,88 @@
+/* Word-level lyric effects (see js/ui/lyric-fx.js). The container sets data-fx, plus
+   --fx-on / --fx-off (sung and unsung text colours) and --fx-c1 / --fx-c2 (cover colours as r, g, b). */
+[data-fx] .w {
+  display: inline-block;
+  white-space: pre;
+  transition: color 0.25s, opacity 0.45s, transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1), filter 0.45s, text-shadow 0.3s;
+}
+
+/* Fill: colour sweeps through each word, sung words lift a hair, held words swell and glow */
+[data-fx='fill'] .w { color: var(--fx-off); }
+[data-fx='fill'] .w.sung { color: var(--fx-on); transform: translateY(-0.035em); }
+[data-fx='fill'] .w.now {
+  --x: calc(var(--p) * (100% + 0.8em) - 0.4em);
+  color: transparent;
+  background: linear-gradient(90deg, var(--fx-on) calc(var(--x) - 0.3em), var(--fx-off) calc(var(--x) + 0.3em));
+  -webkit-background-clip: text;
+  background-clip: text;
+  transform: translateY(calc(var(--p) * -0.035em));
+  transition: color 0.25s, transform 0.2s linear;
+  text-shadow: none; /* a shadow would paint over the clipped fill */
+}
+[data-fx='fill'] .w.long.now {
+  transform: translateY(calc(var(--p) * -0.06em)) scale(calc(1 + var(--p) * 0.05));
+  filter: drop-shadow(0 0 calc(var(--p) * 0.28em) rgba(255, 255, 255, calc(var(--p) * 0.6)));
+}
+
+/* Neon: words light up in the cover colour */
+[data-fx='glow'] .w { color: var(--fx-off); }
+[data-fx='glow'] .w.now, [data-fx='glow'] .w.sung {
+  color: var(--fx-on);
+  text-shadow: 0 0 0.16em rgba(var(--fx-c1), 0.95), 0 0 0.55em rgba(var(--fx-c1), 0.7), 0 0 1.2em rgba(var(--fx-c2), 0.45);
+}
+[data-fx='glow'] .w.now { transform: scale(1.04); }
+
+/* Bounce: each word hops as it's sung */
+[data-fx='bounce'] .w { color: var(--fx-off); }
+[data-fx='bounce'] .w.sung { color: var(--fx-on); }
+[data-fx='bounce'] .w.now { color: var(--fx-on); animation: fx-hop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes fx-hop {
+  40% { transform: translateY(-0.22em) scale(1.1); }
+  100% { transform: none; }
+}
+
+/* Blur in: words rise out of a blur, like a lyric edit */
+[data-fx='rise'] .w.todo { opacity: 0; filter: blur(0.22em); transform: translateY(0.4em) scale(0.94); }
+[data-fx='rise'] .w.now { color: var(--fx-on); text-shadow: 0 0 0.5em rgba(var(--fx-c1), 0.65); transition-duration: 0.25s, 0.5s, 0.6s, 0.6s, 0.3s; }
+[data-fx='rise'] .w.sung { color: var(--fx-on); }
+
+/* Ripple: the letters of each word jump in a wave */
+[data-fx='wave'] .w { color: var(--fx-off); }
+[data-fx='wave'] .w.now, [data-fx='wave'] .w.sung { color: var(--fx-on); }
+[data-fx='wave'] .ch { display: inline-block; }
+[data-fx='wave'] .w.now .ch { animation: fx-ripple 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; animation-delay: calc(var(--i) * 45ms); }
+@keyframes fx-ripple {
+  35% { transform: translateY(-0.28em) rotate(-4deg); color: rgb(var(--fx-c1)); }
+  100% { transform: none; }
+}
+
+/* Lens: the word being sung is magnified, its neighbours a little */
+[data-fx='lens'] .w { color: var(--fx-off); transform-origin: 50% 70%; transition: transform 0.14s linear, color 0.2s; }
+[data-fx='lens'] .w.sung { color: var(--fx-on); }
+[data-fx='lens'] .w.now { color: rgb(var(--fx-c1)); }
+
+/* Typewriter: letters type out behind a cursor */
+[data-fx='type'] .w { color: var(--fx-on); }
+[data-fx='type'] .rest { visibility: hidden; }
+[data-fx='type'] .typed { position: relative; }
+[data-fx='type'] .w.now .typed::after {
+  content: '';
+  position: absolute;
+  top: 0.12em;
+  bottom: 0.08em;
+  right: -0.07em;
+  width: 0.075em;
+  border-radius: 0.04em;
+  background: rgb(var(--fx-c1));
+  box-shadow: 0 0 0.35em rgba(var(--fx-c1), 0.7);
+  animation: fx-blink 0.9s steps(1) infinite;
+}
+@keyframes fx-blink { 50% { opacity: 0; } }
+
+/* Plain: the whole line lights up at once */
+[data-fx='line'] .w { color: var(--fx-on); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fx] .w, [data-fx] .ch { animation: none !important; transition: color 0.2s !important; transform: none !important; filter: none !important; }
+  [data-fx='rise'] .w.todo { opacity: 0.25; }
+}
