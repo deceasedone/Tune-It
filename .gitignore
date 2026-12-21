@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.env*
+
+# Kept on this PC only
+MAINTENANCE.md
