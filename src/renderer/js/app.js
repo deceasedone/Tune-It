@@ -1,12 +1,14 @@
 import { h, icon, $ } from './lib/dom.js';
 import { store, bus, ticker } from './lib/core.js';
 import { loadSettings, settings, updateSetting, replaceSettings, wavesOf, applyTitleBar } from './settings.js';
+import { initEqBars } from './ui/eq-bars.js';
 import { initMiniStyles, miniSize } from './ui/mini-styles.js';
 import { initPrivacy, toggleIncognito } from './privacy.js';
 import { loadData } from './data.js';
 import { route, startRouter, navigate, currentRoute } from './router.js';
 import { refreshPage, onRefresh } from './refresh.js';
 import { spotifySignedIn } from './services/spotify-home.js';
+import { initIdlePages } from './services/idle-pages.js';
 import { player } from './player/player.js';
 import * as analysis from './player/analysis.js';
 import { guests } from './services/guest.js';
@@ -233,12 +235,22 @@ function shareNowPlaying() {
   setInterval(() => player.s.playing && send(), 5000);
 }
 
+/** Smooth while you're watching something play, half that when another app is in front or it's paused. */
+function pace() {
+  // Without the graphics card every frame is drawn by the processor, so there it's half again.
+  const set = () => (ticker.maxFps = (player.s.playing && document.hasFocus() ? 60 : 30) / (store.get('app').lowMemory ? 2 : 1));
+  addEventListener('focus', set);
+  addEventListener('blur', set);
+  store.watch('player', set);
+}
+
 async function boot() {
   await loadSettings();
   await loadData();
   const info = await window.tune.invoke('app:info');
   store.set('app', info);
   document.body.classList.toggle('drm', !!(info.drm && info.drm.ready));
+  document.body.classList.toggle('low-memory', !!info.lowMemory);
 
   const appEl = $('#app');
   appEl.prepend(buildTopbar());
@@ -248,6 +260,8 @@ async function boot() {
   initPrivacy();
   initImmersive();
   initLyrics();
+  initEqBars();
+  pace();
   ticker.add((now, dt) => analysis.update(now, dt));
 
   const appViz = new Visualizer($('#app-viz'), {
@@ -256,6 +270,7 @@ async function boot() {
       { slot: 'edge', mode: wavesOf(settings) === 'app' ? 'edge' : 'none', style: settings.viz.app.edgeStyle },
     ],
     intensity: 0.7,
+    maxDpr: 1,
   });
   store.watch('settings', (s) => {
     const on = wavesOf(s) === 'app' || s.viz.app.back !== 'none';
@@ -301,6 +316,7 @@ async function boot() {
   guests.ytm.ensure();
   guests.ytm.on('load-error', (msg) => toast(`YouTube Music didn’t load: ${msg}`, { type: 'error' }));
   if (settings.service !== 'ytm') spotifySignedIn().then((on) => on && guests.spotify.ensure());
+  initIdlePages();
 
   refreshStatus().catch(() => {});
   window.tune.invoke('library:list').then((lib) => store.set('library', lib));

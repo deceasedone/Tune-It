@@ -6,9 +6,6 @@
   width: 116%;
   height: 88%;
   z-index: 0;
-  filter: blur(34px) saturate(1.9) brightness(1.08);
-  -webkit-mask-image: radial-gradient(110% 100% at 50% 0%, #000 25%, rgba(0, 0, 0, 0.55) 55%, transparent 85%);
-  mask-image: radial-gradient(110% 100% at 50% 0%, #000 25%, rgba(0, 0, 0, 0.55) 55%, transparent 85%);
   opacity: 0;
   transition: opacity 1.2s;
 }
@@ -22,6 +19,7 @@ body.ready #bg { opacity: 1; }
     linear-gradient(180deg, rgba(var(--ink-rgb), calc(var(--bg-dim) * 0.55)) 0%, rgba(var(--ink-rgb), calc(0.45 + var(--bg-dim) * 0.5)) 55%, rgba(var(--ink-rgb), 0.96) 100%);
   transition: background 0.6s;
 }
+/* (Its fade at the edges is drawn in ui/background.js: a CSS mask here costs an extra full-window layer.) */
 /* fine film grain keeps big dark areas from looking flat */
 body::before {
   content: '';
@@ -29,11 +27,11 @@ body::before {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.07;
-  mix-blend-mode: overlay;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
-body.in-immersive::before { opacity: 0.05; }
+body.low-memory::before { display: none; }
+body.in-immersive::before { opacity: 0.025; }
 #app-viz { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
 /* ------------------------------------------------------------------ shell */
@@ -60,7 +58,7 @@ body.fullscreen .topbar { padding-right: 16px; }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--text); font: 720 17px/1 var(--font-display); letter-spacing: -0.025em; margin-right: 4px; white-space: nowrap; flex: none; }
 .brand:hover { text-decoration: none; }
 .brand svg { flex: none; }
-.nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(var(--ink-rgb), 0.4); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(16px); }
+.nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(var(--ink-rgb), 0.4); box-shadow: inset 0 0 0 1px var(--line); }
 .nav-tab {
   display: inline-flex;
   align-items: center;
@@ -88,7 +86,6 @@ body.fullscreen .topbar { padding-right: 16px; }
   border-radius: 999px;
   background: rgba(var(--ink-rgb), 0.4);
   box-shadow: inset 0 0 0 1px var(--line);
-  backdrop-filter: blur(16px);
   color: var(--text-3);
   font-size: 13.5px;
   transition: box-shadow 0.15s, color 0.15s;
@@ -172,7 +169,6 @@ body.fullscreen .topbar { padding-right: 16px; }
     radial-gradient(120% 140% at 0% 0%, rgba(var(--accent-rgb), 0.26), transparent 60%),
     var(--panel);
   box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
-  backdrop-filter: blur(24px) saturate(1.4);
   animation: view-in 0.4s var(--ease);
   transition: column-gap 0.9s cubic-bezier(0.25, 1.15, 0.35, 1);
 }
@@ -182,8 +178,7 @@ body.fullscreen .topbar { padding-right: 16px; }
 .hero-art-btn { width: 152px; height: 152px; border-radius: var(--r-art); overflow: hidden; background: var(--hover); box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.75); }
 .hero-art { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--ease); }
 .hero-art-btn:hover .hero-art { transform: scale(1.05); }
-.hero.is-playing .hero-art-btn { animation: hero-breathe 4s ease-in-out infinite; }
-@keyframes hero-breathe { 50% { box-shadow: 0 20px 54px -14px rgba(var(--accent-rgb), 0.45); } }
+.hero.is-playing .hero-art-btn { box-shadow: 0 20px 50px -15px rgba(var(--accent-rgb), 0.35), 0 20px 44px -18px rgba(0, 0, 0, 0.6); }
 .hero-body { min-width: 0; display: flex; flex-direction: column; }
 .hero-state { display: flex; align-items: center; gap: 8px; height: 16px; font-size: 12.5px; font-weight: 600; color: var(--accent-text); }
 .hero-state .tnow { display: none; }
@@ -344,13 +339,10 @@ img.art-empty { background: linear-gradient(135deg, color-mix(in oklab, var(--ac
 .tnum:not(:has(.n)) .tplay { opacity: 0; }
 .trow:hover .tnum:not(:has(.n)) .tplay { opacity: 1; }
 .tnow { display: none; align-items: flex-end; gap: 2px; height: 14px; }
-.tnow i { width: 3px; background: var(--accent-text); border-radius: 2px; animation: eq 0.9s ease-in-out infinite alternate; }
-.tnow i:nth-child(2) { animation-delay: -0.35s; }
-.tnow i:nth-child(3) { animation-delay: -0.6s; }
-@keyframes eq { from { height: 3px; } to { height: 14px; } }
+/* sized by ui/eq-bars.js, from the music */
+.tnow i { width: 3px; height: 14px; background: var(--accent-text); border-radius: 2px; transform: scaleY(0.3); transform-origin: bottom; }
 .trow.playing .tnow { display: flex; }
 .trow.playing .n { display: none; }
-.trow.playing.paused .tnow i { animation-play-state: paused; }
 .trow.playing:hover .tnow { display: none; }
 .tart { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: var(--hover); }
 .tmain { min-width: 0; }
@@ -377,7 +369,6 @@ img.art-empty { background: linear-gradient(135deg, color-mix(in oklab, var(--ac
   border-radius: calc(var(--r-panel) + 4px);
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--line);
-  backdrop-filter: blur(20px);
   color: var(--text-2);
   -webkit-app-region: no-drag;
 }
@@ -439,7 +430,7 @@ img.art-empty { background: linear-gradient(135deg, color-mix(in oklab, var(--ac
   color: var(--lyr-off);
   cursor: pointer;
   transform-origin: left center;
-  transition: transform 0.75s var(--ease), filter 0.5s, opacity 0.5s, color 0.4s;
+  transition: transform 0.75s var(--ease), opacity 0.5s, color 0.4s;
   will-change: transform;
   text-wrap: balance;
 }
@@ -452,11 +443,13 @@ img.art-empty { background: linear-gradient(135deg, color-mix(in oklab, var(--ac
 }
 :root[data-lyr-align='center'] .lyr-line { text-align: center; transform-origin: center; }
 :root[data-lyr-align='center'] .lyr-text { transform-origin: center; }
-:root.lyr-blur .lyr-line { filter: blur(var(--blur)); }
-.lyr-line:hover { color: color-mix(in oklab, var(--lyr-on) 70%, transparent); filter: none; }
+/* on the text, not the line: the line is its own layer, and a filter there is redone on every frame */
+:root.lyr-blur .lyr-line .lyr-text { filter: blur(var(--blur)); }
+.lyr-line:hover { color: color-mix(in oklab, var(--lyr-on) 70%, transparent); }
+:root.lyr-blur .lyr-line:hover .lyr-text { filter: none; }
 .lyr-line.past { opacity: 0.7; }
-.lyr-line.on { filter: none; opacity: 1; }
-.lyr-line.on .lyr-text {
+.lyr-line.on { opacity: 1; }
+:root .lyr-line.on .lyr-text {
   transform: scale(1);
   filter: drop-shadow(0 0 calc(var(--beat, 0) * 0.35em) rgba(var(--fx-c1), calc(var(--beat, 0) * 0.55)));
 }
@@ -488,7 +481,7 @@ body.in-immersive .guest.shown, body.mini .guest.shown { left: -12000px !importa
 
 /* ------------------------------------------------------------------ accounts */
 .acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 18px; align-items: start; }
-.acct { padding: 22px; border-radius: var(--r-panel); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(20px); display: grid; gap: 12px; }
+.acct { padding: 22px; border-radius: var(--r-panel); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 12px; }
 .acct header { display: flex; align-items: center; gap: 12px; }
 .acct h2 { font: 680 21px/1 var(--font-display); letter-spacing: -0.01em; }
 .acct h3 { font: 650 15px/1.2 var(--font-display); margin-top: 8px; }
@@ -553,9 +546,9 @@ body.in-immersive .guest.shown, body.mini .guest.shown { left: -12000px !importa
 kbd { padding: 2px 8px; border-radius: 6px; background: var(--hover); box-shadow: inset 0 -1px 0 var(--line-strong); font-size: 12px; }
 
 /* ------------------------------------------------------------------ dock */
-/* A floating island whose rim breathes with the bass (--beat is set every frame). */
+/* A floating island whose rim breathes with the bass (.dock-glow fades in and out). */
 .dock {
-  --beat: 0;
+  position: relative;
   grid-row: 3;
   grid-column: 1;
   justify-self: center;
@@ -570,14 +563,14 @@ kbd { padding: 2px 8px; border-radius: 6px; background: var(--hover); box-shadow
   border-radius: 26px;
   background:
     radial-gradient(80% 140% at 0% 50%, rgba(var(--accent-rgb), 0.14), transparent 60%),
-    rgba(var(--ink-rgb), 0.74);
-  backdrop-filter: blur(30px) saturate(1.6);
+    rgba(var(--ink-rgb), 0.8);
   box-shadow:
     0 26px 60px -26px rgba(0, 0, 0, 0.8),
-    0 0 calc(14px + var(--beat) * 46px) calc(-8px + var(--beat) * 6px) rgba(var(--accent-rgb), calc(0.16 + var(--beat) * 0.45)),
-    inset 0 0 0 1px rgba(var(--accent-rgb), calc(0.14 + var(--beat) * 0.35));
+    0 0 14px -8px rgba(var(--accent-rgb), 0.16),
+    inset 0 0 0 1px rgba(var(--accent-rgb), 0.14);
   z-index: 4;
 }
+.dock-glow { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; will-change: opacity; box-shadow: 0 0 60px -2px rgba(var(--accent-rgb), 0.55), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
 :root[data-corners='square'] .dock { border-radius: 6px; }
 .dock-now { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .dock-art { position: relative; flex: none; width: 64px; height: 64px; border-radius: 16px; overflow: hidden; background: var(--hover); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7); }
@@ -726,8 +719,7 @@ kbd { padding: 2px 8px; border-radius: 6px; background: var(--hover); box-shadow
 .hero-sleeve { flex: none; }
 .hero-sleeve .disc { transition: transform 0.9s cubic-bezier(0.25, 1.15, 0.35, 1); }
 .hero.is-playing .hero-sleeve .disc { transform: translateX(30%); }
-.hero.is-playing .hero-sleeve .disc-face { animation: disc-spin 3.6s linear infinite; }
-@keyframes disc-spin { to { transform: rotate(1turn); } }
+.hero-sleeve .disc-face { transition: none; will-change: transform; } /* turned by views/home.js */
 @media (prefers-reduced-motion: reduce) {
   .disc, .disc-face { transition: none; animation: none !important; }
 }

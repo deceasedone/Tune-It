@@ -121,8 +121,8 @@ class Player extends Emitter {
 
   /** Is the Spotify page signed in? Loads it first if you're signed in but it isn't open yet. */
   async spotifyPageReady() {
-    if (guests.spotify.loggedIn) return true;
-    if (guests.spotify.created || !(await spotifySignedIn())) return false;
+    if (guests.spotify.ready) return guests.spotify.loggedIn;
+    if (!(await spotifySignedIn())) return false;
     this.s.status = 'Opening Spotify…';
     this.publish();
     guests.spotify.ensure();

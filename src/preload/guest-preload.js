@@ -168,7 +168,7 @@ function ytmBridge() {
     const w = new Uint8Array(256);
     for (let i = 0; i < 256; i++) w[i] = wave[i * 8];
     post('spec', { f: freq.slice(0, 512), w, sr: ctx.sampleRate });
-  }, 1000 / 60);
+  }, 25); // 40 a second: Tune it smooths between them
 
   // --- State snapshots.
   function snap() {
@@ -656,6 +656,12 @@ if (bridge) {
       },
       true,
     );
+  }
+  // YouTube Music plays off-screen most of the time: don't lay out and draw its pages then. (Its "still
+  // listening?" prompt is outside this part, and Spotify is left alone because Tune it reads its rows.)
+  if (window === window.top && location.hostname === 'music.youtube.com') {
+    webFrame.insertCSS('html:not([data-tune-shown]) ytmusic-app-layout { content-visibility: hidden !important; }');
+    ipcRenderer.on('tune-shown', (_e, on) => document.documentElement.toggleAttribute('data-tune-shown', !!on));
   }
   inject(rpcBridge);
   inject(bridge);

@@ -396,7 +396,9 @@ function buildCard(onExit) {
     h('div', { class: 'mc-body' }, h('div', { class: 'mc-head' }, art, h('div', { class: 'mc-meta' }, title, artist)), barCanvas, h('div', { class: 'mc-ctl' }, cur, h('div', { class: 'mc-btns' }, prev.el, h('div', { class: 'mc-playwrap' }, play.el), next.el), dur)),
   );
   document.body.append(el);
-  const dither = makeDither(canvas);
+  // Made the first time this style is shown: a WebGL context holds graphics memory even when idle.
+  let dither;
+  const paintCover = () => dither && dither.setImage(art.classList.contains('art-empty') ? WASH : lastArt);
   const bar = makeDotBar(barCanvas);
   let lastArt = null;
   let lastPlaying = null;
@@ -408,10 +410,10 @@ function buildCard(onExit) {
     const t = p.track;
     title.textContent = t ? t.title : 'Nothing playing';
     artist.textContent = t ? t.artist : '';
-    setCover(art, t && t.artwork, t ? t.title : '');
+    setCover(art, t && t.artwork, t ? t.title : '', { size: 120 });
     if (art.src !== lastArt) {
       lastArt = art.src;
-      if (dither) dither.setImage(art.classList.contains('art-empty') ? WASH : lastArt);
+      paintCover();
     }
     if (!!p.playing !== lastPlaying) {
       lastPlaying = !!p.playing;
@@ -425,6 +427,10 @@ function buildCard(onExit) {
   let acc = 0;
   ticker.add((now, dt) => {
     if (!showing('card')) return;
+    if (dither === undefined) {
+      dither = makeDither(canvas);
+      paintCover();
+    }
     const s = Math.min(dt, 0.05);
     prev.draw(s);
     play.draw(s);

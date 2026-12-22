@@ -47,13 +47,45 @@ class Store extends Emitter {
 export const store = new Store();
 export const bus = new Emitter();
 
-/** One requestAnimationFrame loop shared by every animated thing. */
+/** Draw on every nth screen refresh: the smallest n that keeps to about `maxFps` (144 Hz at 60 → every 3rd, 48 fps). */
+export const paceFor = (hz, maxFps) => Math.max(1, Math.ceil(hz / maxFps - 0.3));
+
+const MEASURE_FRAMES = 8;
+const MEASURE_EVERY = 15000;
+
+/**
+ * One animation loop shared by every animated thing. Each redraw composites the whole window, so on
+ * fast screens it only draws on some refreshes; between them it sleeps rather than waking the page.
+ */
 class Ticker {
   constructor() {
     this.subs = new Set();
     this.raf = 0;
     this.last = 0;
+    this.maxFps = 60;
+    this.vsync = 1000 / 60;
+    this.measured = -Infinity;
+    this.samples = [];
+    this.prev = 0;
     this.loop = this.loop.bind(this);
+    this.request = () => requestAnimationFrame(this.loop);
+  }
+  /** Time a few refreshes in a row now and then: the window may move to another screen. */
+  measure(now) {
+    if (this.prev) this.samples.push(now - this.prev);
+    this.prev = now;
+    if (this.samples.length < MEASURE_FRAMES) return;
+    this.samples.sort((a, b) => a - b);
+    this.vsync = Math.min(34, Math.max(3, this.samples[MEASURE_FRAMES >> 1]));
+    this.measured = now;
+    this.samples = [];
+    this.prev = 0;
+  }
+  schedule(now) {
+    const n = paceFor(1000 / this.vsync, this.maxFps);
+    if (n < 2 || now - this.measured > MEASURE_EVERY) return this.request();
+    setTimeout(this.request, (n - 1.6) * this.vsync);
+    return 1;
   }
   add(fn) {
     this.subs.add(fn);
@@ -61,6 +93,12 @@ class Ticker {
     return () => this.subs.delete(fn);
   }
   loop(now) {
+    if (now - this.measured > MEASURE_EVERY) this.measure(now);
+    // Early for this pace (a timer can fire a refresh too soon): wait for the next one.
+    if (this.last && now - this.last < (paceFor(1000 / this.vsync, this.maxFps) - 0.5) * this.vsync) {
+      this.raf = this.request();
+      return;
+    }
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
     for (const fn of this.subs) {
@@ -70,7 +108,7 @@ class Ticker {
         console.error('[ticker]', err);
       }
     }
-    this.raf = this.subs.size ? requestAnimationFrame(this.loop) : 0;
+    this.raf = this.subs.size ? this.schedule(now) : 0;
     if (!this.raf) this.last = 0;
   }
 }

@@ -72,16 +72,29 @@ function hero() {
     stateText.textContent = resume ? 'Last played' : p.buffering ? 'Loading…' : p.playing ? 'Playing now' : 'Paused';
     title.textContent = t.title;
     artist.textContent = t.artist;
-    setCover(img, t.artwork, t.title);
+    setCover(img, t.artwork, t.title, { size: 180 });
     disc.setArtwork(t.artwork, t.title);
     play.replaceChildren(icon(!resume && p.playing ? 'pause' : 'play', 20));
     play.setAttribute('aria-label', !resume && p.playing ? 'Pause' : 'Play');
   };
 
-  const tick = () => {
+  // The record turns and the sleeve glows from here, not from CSS animations: those redraw the
+  // window on every screen refresh (144 times a second on some screens).
+  const face = disc.querySelector('.disc-face');
+  let turn = 0;
+  let filled = -1;
+  let onScreen = false;
+  const seen = new IntersectionObserver(([e]) => (onScreen = e.isIntersecting));
+  seen.observe(el);
+  const tick = (now, dt) => {
     if (!el.isConnected || el.hidden) return;
     const d = player.s.duration || 0;
-    fill.style.transform = `scaleX(${resume || !d ? 0 : Math.min(1, player.position() / d)})`;
+    const part = resume || !d ? 0 : Math.round(Math.min(1, player.position() / d) * 600) / 600;
+    if (part !== filled) fill.style.transform = `scaleX(${(filled = part)})`;
+    if (!resume && player.s.playing && onScreen) {
+      turn = (turn + dt * 100) % 360;
+      face.style.transform = `rotate(${turn.toFixed(1)}deg)`;
+    }
     const l = store.get('lyrics');
     let text = '';
     if (!resume && l && l.status === 'synced') {
@@ -98,7 +111,7 @@ function hero() {
     }
   };
 
-  return { el, offs: [store.watch('player', draw), ticker.add(tick)] };
+  return { el, offs: [store.watch('player', draw), ticker.add(tick), () => seen.disconnect()] };
 }
 
 function tiles(tracks) {

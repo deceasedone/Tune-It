@@ -142,8 +142,6 @@ export function initImmersive() {
 
   ticker.add((now, dt) => {
     if (!open) return;
-    const beat = frame.bass * 0.6 + frame.beat * 0.5;
-    root.style.setProperty('--beat', beat.toFixed(3));
     const p = settings.immersive.beatPulse ? 1 + frame.beat * 0.018 + frame.bass * 0.01 : 1;
     // A record turns at 33⅓ rpm, 200°/s; slowed to a third so the cover stays readable.
     if (spins() && player.s.playing) spin = (spin + dt * 66) % 360;

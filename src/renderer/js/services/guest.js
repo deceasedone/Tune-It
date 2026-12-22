@@ -22,6 +22,7 @@ class GuestSite extends Emitter {
     this.url = this.cfg.url;
     this.seq = 0;
     this.pending = new Map();
+    this.usedAt = 0; // last time something asked for the page
   }
 
   get created() {
@@ -56,6 +57,7 @@ class GuestSite extends Emitter {
 
   ensure() {
     if (this.wv) return this.wv;
+    this.usedAt = Date.now();
     const wv = document.createElement('webview');
     wv.setAttribute('partition', this.partition);
     if (this.altPartition) wv.dataset.private = '1';
@@ -88,6 +90,19 @@ class GuestSite extends Emitter {
     return wv;
   }
 
+  /**
+   * Close the page to free its memory (a couple of hundred MB). It opens again by itself the next time
+   * it's needed, still signed in, so `loggedIn` is kept.
+   */
+  suspend() {
+    if (!this.wv) return;
+    this.rejectPending(`${this.cfg.name} closed. Try again.`);
+    this.wv.remove();
+    this.wv = null;
+    this.ready = false;
+    this.snap = null;
+  }
+
   onMessage(type, data) {
     if (type === 'result') {
       const p = data && this.pending.get(data.id);
@@ -103,6 +118,7 @@ class GuestSite extends Emitter {
       const w = this.waiters;
       this.waiters = [];
       w.forEach((fn) => fn());
+      this.tellShown();
       this.emit('ready', data);
       return;
     }
@@ -126,6 +142,7 @@ class GuestSite extends Emitter {
   }
 
   async call(fn, ...args) {
+    this.usedAt = Date.now();
     await this.whenReady();
     const id = ++this.seq;
     const p = new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
@@ -133,6 +150,7 @@ class GuestSite extends Emitter {
     try {
       return await withTimeout(p, 30000, `${this.cfg.name} didn’t answer. Check your internet connection.`);
     } finally {
+      this.usedAt = Date.now();
       this.pending.delete(id);
     }
   }
@@ -168,15 +186,22 @@ class GuestSite extends Emitter {
     this.wv.loadURL(this.cfg.url);
   }
 
+  /** Let the page skip drawing its own interface while nobody can see it. */
+  tellShown() {
+    if (this.ready && this.wv) this.wv.send('tune-shown', this.wv.classList.contains('shown'));
+  }
+
   /** Place the webview over a rect of the window (browse pane) or park it off-screen. */
   place(rect) {
     const wv = this.ensure();
     if (!rect) {
       wv.classList.remove('shown');
+      this.tellShown();
       Object.assign(wv.style, { left: '-12000px', top: '0px', width: '1180px', height: '780px' });
       return;
     }
     wv.classList.add('shown');
+    this.tellShown();
     Object.assign(wv.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
   }
 }

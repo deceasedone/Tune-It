@@ -91,6 +91,8 @@ function applyConfig() {
 
 async function boot() {
   await loadSettings();
+  // It covers the whole screen, so every frame counts.
+  ticker.maxFps = (await window.tune.invoke('app:info')).lowMemory ? 24 : 48;
   lyrics = new LyricOverlay(document.getElementById('lyrics'));
   applyConfig();
   setPalette(settings.overlay.colors.map(hexRgb));

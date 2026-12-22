@@ -111,6 +111,16 @@ function adblockPanel() {
   );
 }
 
+/** Low memory mode is read at launch, so changing it offers a restart. */
+function lowMemoryRow() {
+  const running = !!(store.get('app') || {}).lowMemory;
+  const wanted = !!getSetting('performance.lowMemory');
+  return [
+    row('Low memory mode', 'Uses about half the memory by drawing on the processor instead of the graphics card. Everything looks the same, but waves and scrolling are a little less smooth, and fullscreen uses more processor.', toggle('performance.lowMemory')),
+    wanted === running ? null : row(`Restart Tune it to turn it ${wanted ? 'on' : 'off'}`, 'The song that’s playing will stop.', h('button', { class: 'btn small', type: 'button', onclick: () => window.tune.invoke('app:relaunch') }, 'Restart now')),
+  ];
+}
+
 export function render(main) {
   const nav = [
     ['service', 'Main service'],
@@ -122,6 +132,7 @@ export function render(main) {
     ['privacy', 'Privacy'],
     ['sound', 'Sound'],
     ['ads', 'Ad blocking'],
+    ['perf', 'Performance'],
     ['keys', 'Shortcuts'],
     ['about', 'About'],
   ];
@@ -250,6 +261,7 @@ export function render(main) {
         row('Block ads and trackers', 'In YouTube Music and Spotify. Spotify audio ads are muted.', h('label', { class: 'switch solo' }, h('input', { type: 'checkbox', checked: s.adblock.enabled, onchange: async (e) => { updateSetting('adblock.enabled', e.target.checked); store.set('adblock', await window.tune.invoke('adblock:set', e.target.checked)); toast(e.target.checked ? 'Ad blocking on' : 'Ad blocking off. Reload the browse panes to see ads again'); } }), h('span', { class: 'switch-ui' }))),
         adblockPanel(),
       ),
+      group('perf', 'Performance', ...lowMemoryRow()),
       group(
         'keys',
         'Keyboard shortcuts',

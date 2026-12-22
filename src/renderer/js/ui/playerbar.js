@@ -47,7 +47,11 @@ export function seekBar({ onSeek, onPreview, cls = '' }) {
       onSeek(null, e.key === 'ArrowLeft' ? -5 : 5);
     }
   });
+  let shown = -1;
   function set(f) {
+    f = Math.round(f * 1500) / 1500; // finer steps than this can't be seen, and each one repaints
+    if (f === shown) return;
+    shown = f;
     fill.style.transform = `scaleX(${f})`;
     thumb.style.left = `${f * 100}%`;
   }
@@ -126,18 +130,29 @@ export function volumeControl() {
   return h('div', { class: 'volume' }, btn, range);
 }
 
+/** The bar is covered by the full player, and drawn differently in the mini player. */
+const dockVisible = () => !document.body.classList.contains('in-immersive') && !document.body.classList.contains('mini');
+
 function miniSpectrum() {
   const c = h('canvas', { class: 'dock-spec', width: 44, height: 28, 'aria-hidden': 'true' });
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   const n = 7;
+  let color = '';
+  let drawn = '';
+  store.watch('palette', () => (color = ''));
+  store.watch('settings', () => (color = ''));
   ticker.add(() => {
-    if (!c.isConnected) return;
-    ctx.clearRect(0, 0, 44, 28);
+    if (!dockVisible()) return;
     const playing = player.s.playing;
-    ctx.fillStyle = getComputedStyle(c).color;
+    const heights = Array.from({ length: n }, (_, i) => Math.round(Math.max(3, (playing ? frame.bands[Math.floor((i / n) * 40) + 2] : 0.08) * 26) * 2) / 2);
+    color ||= getComputedStyle(c).color;
+    const key = `${color}|${heights}`;
+    if (key === drawn) return;
+    drawn = key;
+    ctx.clearRect(0, 0, 44, 28);
+    ctx.fillStyle = color;
     for (let i = 0; i < n; i++) {
-      const v = playing ? frame.bands[Math.floor((i / n) * 40) + 2] : 0.08;
-      const hgt = Math.max(3, v * 26);
+      const hgt = heights[i];
       ctx.beginPath();
       ctx.roundRect(i * 6.3 + 1, 28 - hgt, 3.6, hgt, 1.8);
       ctx.fill();
@@ -167,20 +182,26 @@ export function initPlayerBar(host, { openImmersive, openFullscreen, toggleMini 
   const miniBtn = iconButton('mini', 'Mini player', toggleMini, { size: 19 });
   const fullBtn = iconButton('expand', 'Fullscreen player (F)', () => openFullscreen(), { size: 19 });
 
+  const glow = h('div', { class: 'dock-glow', 'aria-hidden': 'true' });
   const dock = h(
     'footer',
     { class: 'dock', 'aria-label': 'Player' },
+    glow,
     h('div', { class: 'dock-now' }, artBtn, meta, like),
     h('div', { class: 'dock-center' }, transport(), progressRow()),
     h('div', { class: 'dock-right' }, miniSpectrum(), via, lyricsBtn, queueBtn, volumeControl(), miniBtn, fullBtn),
   );
   host.replaceWith(dock);
 
-  let glow = 0;
+  // The rim breathes with the bass. Only the glow's opacity changes, so nothing is repainted.
+  let level = 0;
+  let shown = -1;
   ticker.add((now, dt) => {
+    if (!dockVisible()) return;
     const target = player.s.playing ? Math.min(1, frame.bass * 0.65 + frame.beat * 0.45) : 0;
-    glow += (target - glow) * Math.min(1, dt * (target > glow ? 18 : 5));
-    dock.style.setProperty('--beat', glow.toFixed(3));
+    level += (target - level) * Math.min(1, dt * (target > level ? 18 : 5));
+    const o = Math.round(level * 40) / 40;
+    if (o !== shown) glow.style.opacity = shown = o;
   });
 
   const refreshLike = () => {
@@ -193,7 +214,7 @@ export function initPlayerBar(host, { openImmersive, openFullscreen, toggleMini 
     dock.classList.toggle('is-empty', !t);
     title.textContent = t ? t.title : 'Nothing playing';
     artist.textContent = t ? t.artist : 'Search for a song, or open a playlist';
-    setCover(img, t && t.artwork, t ? t.title : '');
+    setCover(img, t && t.artwork, t ? t.title : '', { size: 64 });
     status.textContent = p.ad ? 'Skipping an ad…' : p.status || '';
     status.hidden = !status.textContent;
     let viaText = '';

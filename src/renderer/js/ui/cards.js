@@ -10,9 +10,10 @@ import { makeDiscs } from './disc-cascade.js';
  * Returns the record element; put it before the cover inside a `.sleeve` wrapper.
  */
 export function record(artwork, seed) {
-  const label = art(artwork, { size: 96, cls: 'disc-label', seed });
+  // Sized like the cover it sits behind, so both use the same picture.
+  const label = art(artwork, { size: 180, cls: 'disc-label', seed });
   const el = h('div', { class: 'disc', 'aria-hidden': 'true' }, h('div', { class: 'disc-face' }, label));
-  el.setArtwork = (url, title) => setCover(label, url, title);
+  el.setArtwork = (url, title) => setCover(label, url, title, { size: 180 });
   return el;
 }
 

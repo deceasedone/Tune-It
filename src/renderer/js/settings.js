@@ -75,6 +75,8 @@ export const DEFAULTS = {
   ui: { shelves: 'row', cardHover: 'vinyl' },
   mini: { style: 'strip' },
   privacy: { startIncognito: false },
+  // Draw without the graphics card: a lot less memory, more processor use. Read at launch by main.js.
+  performance: { lowMemory: false },
 };
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);

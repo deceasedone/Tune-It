@@ -119,8 +119,11 @@ export class LyricsPanel {
     if (follow) this.manual = 0;
     const base = H * this.anchor - target.offsetTop - target.offsetHeight / 2 + this.manual;
     const blur = settings.lyrics.blur;
+    // Each line is its own layer, so ones far outside the panel aren't kept drawn.
+    const near = this.els.map((el) => Math.abs(el.offsetTop + base - H / 2) < H * 1.25);
     this.els.forEach((el, k) => {
       const d = k - i;
+      el.style.visibility = near[k] ? '' : 'hidden';
       const delay = instant ? 0 : Math.min(Math.abs(d), 8) * 28 + (d > 0 ? 40 : 0);
       el.style.transitionDelay = `${delay}ms`;
       el.style.transform = `translate3d(0, ${base}px, 0)`;
@@ -135,6 +138,7 @@ export class LyricsPanel {
     if (old) {
       old.classList.remove('on');
       old.style.removeProperty('--beat');
+      old._beat = null;
       const text = old.querySelector('.lyr-text');
       if (text) text.textContent = this.lines[this.active].text;
     }
@@ -174,7 +178,8 @@ export class LyricsPanel {
       return;
     }
     paintWords(this.spans, this.words, t, fx);
-    el.style.setProperty('--beat', (frame.bass * 0.6 + frame.beat * 0.5).toFixed(3));
+    const beat = (Math.round((frame.bass * 0.6 + frame.beat * 0.5) * 16) / 16).toFixed(3);
+    if (beat !== el._beat) el.style.setProperty('--beat', (el._beat = beat));
   }
 
   destroy() {

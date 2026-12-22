@@ -35,6 +35,11 @@ app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,Media
 const PROFILE = (process.argv.find((a) => a.startsWith('--tune-profile=')) || '').slice('--tune-profile='.length);
 if (PROFILE) app.setPath('userData', path.resolve(PROFILE));
 
+// Low memory mode (Settings → Performance): draw on the processor. The graphics driver alone keeps
+// 250 MB or more for a window like this one. It can only be chosen before the app is ready.
+const LOW_MEMORY = !!(store.read('settings', {}).performance || {}).lowMemory;
+if (LOW_MEMORY) app.disableHardwareAcceleration();
+
 if (!PROFILE && !app.requestSingleInstanceLock()) {
   app.quit();
 }
@@ -153,6 +158,7 @@ function registerIpc() {
     versions: { electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node },
     drm,
     dev: DEV,
+    lowMemory: LOW_MEMORY,
     platform: process.platform,
     redirectUri: spotify.REDIRECT_URI,
   }));
@@ -167,6 +173,12 @@ function registerIpc() {
   handle('np:update', (np) => media.setTune(np));
   handle('np:get', () => overlay.current());
 
+  handle('app:relaunch', () => {
+    quitting = true;
+    store.flushAll();
+    app.relaunch();
+    app.quit();
+  });
   handle('win:minimize', () => win.minimize());
   handle('win:maximize', () => (win.isMaximized() ? win.unmaximize() : win.maximize()));
   handle('win:close', () => win.close());

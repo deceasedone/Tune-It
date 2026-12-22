@@ -98,8 +98,9 @@ export class Visualizer {
   draw(now, dt) {
     const layers = this.getLayers().filter((l) => l && l.mode && l.mode !== 'none' && MODES[l.mode]);
     const { ctx, canvas } = this;
+    if (canvas.width < 2) return; // hidden: resize() has shrunk it to nothing
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!layers.length || !canvas.isConnected || !canvas.offsetWidth) return;
+    if (!layers.length) return;
     const v = settings.viz;
     const k = this.intensity();
     const base = { dpr: this.dpr, color: colorFn(now, this.colorMode()), glow: v.glow * k, density: v.density, thickness: v.thickness * k, speed: this.speed(), anchor: this.anchor(now), now, dt };

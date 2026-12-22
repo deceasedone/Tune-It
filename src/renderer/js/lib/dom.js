@@ -62,10 +62,22 @@ export function proxied(url) {
 }
 
 /**
+ * Ask Google's image server (YouTube Music covers) for about the size shown, instead of 544 px for
+ * a 48 px thumbnail. `size` is in CSS pixels; other servers' links are left alone.
+ */
+export function sized(url, size) {
+  if (!url || !size || !/^https:\/\/[a-z0-9-]+\.(googleusercontent|ggpht)\.com\//.test(url)) return url;
+  const want = size * Math.min(2, globalThis.devicePixelRatio || 1);
+  const px = [60, 120, 226, 360, 544].find((n) => n >= want);
+  if (!px) return url;
+  return url.replace(/=w(\d+)-h(\d+)/, (m, w, h) => (+w > px && w === h ? `=w${px}-h${px}` : m));
+}
+
+/**
  * Show a cover, or a placeholder icon when there isn't one or it won't load. `seed` (the title)
  * decides which icon; `disc` is for covers with a hole in the middle. Cheap to call on every update.
  */
-export function setCover(img, url, seed = '', { disc = false } = {}) {
+export function setCover(img, url, seed = '', { disc = false, size = 0 } = {}) {
   const key = `${url || ''}|${seed || ''}|${disc}`;
   if (img._cover === key) return;
   img._cover = key;
@@ -77,11 +89,11 @@ export function setCover(img, url, seed = '', { disc = false } = {}) {
   if (!url) return empty();
   img.classList.remove('art-empty');
   img.onerror = empty;
-  img.src = proxied(url);
+  img.src = proxied(sized(url, size));
 }
 
 export function art(url, { size = 48, cls = '', alt = '', seed = '' } = {}) {
   const img = h('img', { class: `art ${cls}`.trim(), alt, loading: 'lazy', decoding: 'async', draggable: false, width: size, height: size });
-  setCover(img, url, seed);
+  setCover(img, url, seed, { size });
   return img;
 }
