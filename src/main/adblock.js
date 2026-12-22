@@ -6,6 +6,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { app, ipcMain } = require('electron');
 
 let blocker = null;
@@ -34,22 +35,50 @@ const active = new Set();
 const stats = { blocked: 0, since: Date.now(), byHost: {} };
 let onStats = () => {};
 
+/**
+ * Load the finished blocker (standard lists plus EXTRA_FILTERS). Adding the extra rules rebuilds the
+ * whole engine, about 0.6 s and 90 MB, so that's done once and the result saved. The file name follows
+ * the rules and the library version, so changing either makes a new one.
+ */
+async function loadBlocker(ElectronBlocker) {
+  const dir = app.getPath('userData');
+  const enginePath = path.join(dir, 'adblock-engine.bin');
+  const { version } = require('@ghostery/adblocker-electron/package.json');
+  const tag = crypto.createHash('sha1').update(JSON.stringify([version, EXTRA_FILTERS])).digest('hex').slice(0, 10);
+  const readyPath = path.join(dir, `adblock-ready-${tag}.bin`);
+  try {
+    const [ready, base] = await Promise.all([fs.promises.stat(readyPath), fs.promises.stat(enginePath)]);
+    if (ready.mtimeMs >= base.mtimeMs) return ElectronBlocker.deserialize(new Uint8Array(await fs.promises.readFile(readyPath)));
+  } catch {
+    /* not saved yet, or from another version: build it below */
+  }
+  const engine = await ElectronBlocker.fromPrebuiltAdsAndTracking(fetch, {
+    path: enginePath,
+    read: fs.promises.readFile,
+    write: fs.promises.writeFile,
+  });
+  try {
+    engine.updateFromDiff({ added: EXTRA_FILTERS });
+  } catch (err) {
+    console.warn('[adblock] extra filters skipped:', err.message);
+    return engine;
+  }
+  try {
+    for (const f of await fs.promises.readdir(dir)) if (/^adblock-ready-[0-9a-f]+\.bin$/.test(f)) await fs.promises.unlink(path.join(dir, f));
+    await fs.promises.writeFile(`${readyPath}.tmp`, engine.serialize());
+    await fs.promises.rename(`${readyPath}.tmp`, readyPath);
+  } catch (err) {
+    console.warn('[adblock] not saved:', err.message);
+  }
+  return engine;
+}
+
 function init() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
     try {
       const { ElectronBlocker } = require('@ghostery/adblocker-electron');
-      const enginePath = path.join(app.getPath('userData'), 'adblock-engine.bin');
-      blocker = await ElectronBlocker.fromPrebuiltAdsAndTracking(fetch, {
-        path: enginePath,
-        read: fs.promises.readFile,
-        write: fs.promises.writeFile,
-      });
-      try {
-        blocker.updateFromDiff({ added: EXTRA_FILTERS });
-      } catch (err) {
-        console.warn('[adblock] extra filters skipped:', err.message);
-      }
+      blocker = await loadBlocker(ElectronBlocker);
       let pending = null;
       blocker.on('request-blocked', (req) => {
         stats.blocked += 1;
