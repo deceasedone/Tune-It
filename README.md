@@ -85,6 +85,12 @@ server and collects nothing about you. It does connect to:
 - [LRCLIB](https://lrclib.net), which gets the song's title, artist, album and length to find lyrics
 - the ad blocker's list provider, for its block lists
 
+## If it uses too much memory
+
+Tune it runs a full browser inside, so expect roughly 750 MB to 1.1 GB while music plays. To cut that to about
+400 MB, turn on **Settings → Performance → Low memory mode** and restart. It looks the same, but waves and
+scrolling are a little less smooth, and the full-screen player uses more of your processor.
+
 ## Good to know
 
 - It works by running the real YouTube Music and Spotify pages inside the app. When those sites
